@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+
+.conda/
+venv/
+.env
+
+output/
+output_final/
+
+.DS_Store

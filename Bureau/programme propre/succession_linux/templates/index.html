@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Succession</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f1117;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .card {
+            background: #1a1d2e;
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 620px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 30px;
+            color: #fff;
+            text-align: center;
+        }
+
+        .zone { margin-bottom: 16px; }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: #9e9e9e;
+            margin-bottom: 6px;
+        }
+
+        .drop-area {
+            border: 2px dashed #3a3f5c;
+            border-radius: 10px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            background: #12151f;
+        }
+
+        .drop-area:hover, .drop-area.dragover {
+            border-color: #4a6cf7;
+            background: #1a1f35;
+        }
+
+        .drop-area.ok {
+            border-color: #2e7d32;
+            background: #0a1f0a;
+        }
+
+        .drop-area span { font-size: 13px; color: #9e9e9e; }
+        .drop-area span.filename { color: #81c784; font-weight: 500; }
+        .drop-area .icon { font-size: 20px; }
+
+        input[type="file"] { display: none; }
+
+        .separateur {
+            border: none;
+            border-top: 1px solid #2a2d3e;
+            margin: 24px 0;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            padding: 13px 24px;
+        }
+
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        button:active { transform: translateY(0); }
+
+        .btn-vert { background: #2e7d32; color: white; }
+        .btn-bleu { background: #1565c0; color: white; }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #2a2d3e;
+            border-radius: 2px;
+            margin-top: 16px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-bar.visible { display: block; }
+
+        .progress-fill {
+            height: 100%;
+            background: #4a6cf7;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.4s;
+        }
+
+        .statut {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 14px;
+            min-height: 22px;
+            color: #9e9e9e;
+        }
+
+        .statut.ok     { color: #81c784; }
+        .statut.erreur { color: #e57373; }
+        .statut.encours { color: #ffb74d; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Succession 📤</h1>
+
+    <div class="zone">
+        <label>Fichier CSV</label>
+        <div class="drop-area" id="drop-csv" onclick="document.getElementById('input-csv').click()">
+            <span id="label-csv">Glisser-déposer ou cliquer</span>
+            <span class="icon">📄</span>
+        </div>
+        <input type="file" id="input-csv" accept=".csv">
+    </div>
+
+    <div class="zone">
+        <label>PDF de PDF EDIT › RAR › Mises en demeure</label>
+        <div class="drop-area" id="drop-pdf" onclick="document.getElementById('input-pdf').click()">
+            <span id="label-pdf">Glisser-déposer ou cliquer</span>
+            <span class="icon">📑</span>
+        </div>
+        <input type="file" id="input-pdf" accept=".pdf">
+    </div>
+
+    <div class="zone">
+        <label>Avis d'imposition</label>
+        <div class="drop-area" id="drop-avis" onclick="document.getElementById('input-avis').click()">
+            <span id="label-avis">Glisser-déposer ou cliquer</span>
+            <span class="icon">📋</span>
+        </div>
+        <input type="file" id="input-avis" accept=".pdf">
+    </div>
+
+    <div class="zone">
+        <label>RIB du service <small style="color:#4a6cf7">(mémorisé)</small></label>
+        <div class="drop-area {% if config.RIB %}ok{% endif %}"
+             id="drop-rib" onclick="document.getElementById('input-rib').click()">
+            <span id="label-rib" class="{% if config.RIB %}filename{% endif %}">
+                {{ config.RIB if config.RIB else "Glisser-déposer ou cliquer" }}
+            </span>
+            <span class="icon">🏦</span>
+        </div>
+        <input type="file" id="input-rib" accept=".pdf">
+    </div>
+
+    <div class="zone">
+        <label>Modèle de lettre aux héritiers <small style="color:#4a6cf7">(mémorisé)</small></label>
+        <div class="drop-area {% if config.MODELE_ODT %}ok{% endif %}"
+             id="drop-modele" onclick="document.getElementById('input-modele').click()">
+            <span id="label-modele" class="{% if config.MODELE_ODT %}filename{% endif %}">
+                {{ config.MODELE_ODT if config.MODELE_ODT else "Glisser-déposer ou cliquer" }}
+            </span>
+            <span class="icon">✉️</span>
+        </div>
+        <input type="file" id="input-modele" accept=".odt">
+    </div>
+
+    <div class="zone">
+        <label>Dossier de sortie <small style="color:#4a6cf7">(mémorisé)</small></label>
+        <div class="drop-area {% if config.OUTPUT %}ok{% endif %}"
+             id="zone-output" onclick="choisirOutput()">
+            <span id="label-output" class="{% if config.OUTPUT %}filename{% endif %}">
+                {{ config.OUTPUT if config.OUTPUT else "Cliquer pour choisir un dossier" }}
+            </span>
+            <span class="icon">📁</span>
+        </div>
+    </div>
+
+    <hr class="separateur">
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+
+    <button class="btn-vert" onclick="lancer()"
+            style="width: 100%; height: 55px; font-size: 15px;">
+        ✉️ Créer les lettres de Mises en Demeure pour CLIC'ESI
+    </button>
+
+    <div style="display: flex; gap: 12px;">
+        <button onclick="decouper()"
+                style="flex: 1; min-height: 70px; background: #1565c0; color: white;
+                       border-radius: 10px; font-size: 13px; font-weight: 600;
+                       cursor: pointer; padding: 10px;">
+            ✂️ Seulement découper le PDF usager par usager
+        </button>
+        <button onclick="lettresSeulement()"
+                style="flex: 1; min-height: 70px; background: #6a1b9a; color: white;
+                       border-radius: 10px; font-size: 13px; font-weight: 600;
+                       cursor: pointer; padding: 10px;">
+            📝 Seulement créer les lettres d'information aux héritiers
+        </button>
+        <button onclick="medSeulement()"
+                style="flex: 1; min-height: 70px; background: #e65100; color: white;
+                       border-radius: 10px; font-size: 13px; font-weight: 600;
+                       cursor: pointer; padding: 10px;">
+            📋 Seulement remplir les mises en demeure
+        </button>
+    </div>
+
+</div>
+
+    <div class="progress-bar" id="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="statut" id="statut"></div>
+</div>
+
+<script>
+    function setupZone(inputId, dropId, labelId, type) {
+        const input = document.getElementById(inputId);
+        const drop  = document.getElementById(dropId);
+        const label = document.getElementById(labelId);
+
+        input.addEventListener("change", () => {
+            if (input.files[0]) uploadFichier(input.files[0], type, drop, label);
+        });
+        drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("dragover"); });
+        drop.addEventListener("dragleave", () => drop.classList.remove("dragover"));
+        drop.addEventListener("drop", e => {
+            e.preventDefault();
+            drop.classList.remove("dragover");
+            if (e.dataTransfer.files[0]) uploadFichier(e.dataTransfer.files[0], type, drop, label);
+        });
+    }
+
+    async function uploadFichier(file, type, drop, label) {
+        const fd = new FormData();
+        fd.append("type", type);
+        fd.append("fichier", file);
+        label.textContent = "Envoi...";
+        const res = await fetch("/upload", { method: "POST", body: fd });
+        const data = await res.json();
+        if (data.ok) {
+            label.textContent = data.nom;
+            label.className = "filename";
+            drop.classList.add("ok");
+        } else {
+            label.textContent = "Erreur : " + data.erreur;
+        }
+    }
+
+    setupZone("input-csv",    "drop-csv",    "label-csv",    "csv");
+    setupZone("input-pdf",    "drop-pdf",    "label-pdf",    "pdf_logiciel");
+    setupZone("input-avis",   "drop-avis",   "label-avis",   "avis");
+    setupZone("input-rib",    "drop-rib",    "label-rib",    "rib");
+    setupZone("input-modele", "drop-modele", "label-modele", "modele_odt");
+
+    function setStatut(msg, type) {
+        const s = document.getElementById("statut");
+        s.textContent = msg;
+        s.className = "statut " + type;
+    }
+
+    function setProgress(pct) {
+        const bar  = document.getElementById("progress-bar");
+        const fill = document.getElementById("progress-fill");
+        if (!bar || !fill) return;
+        bar.classList.add("visible");
+        fill.style.width = pct + "%";
+    }
+
+    async function choisirOutput() {
+        const res  = await fetch("/choisir_output", { method: "POST" });
+        const data = await res.json();
+        if (data.ok) {
+            const label = document.getElementById("label-output");
+            label.textContent = data.path;
+            label.className = "filename";
+            document.getElementById("zone-output").classList.add("ok");
+        }
+    }
+
+    async function lancerTache(url, msgEncours) {
+        setStatut(msgEncours, "encours");
+        setProgress(10);
+        await fetch(url, { method: "POST" });
+
+        const interval = setInterval(async () => {
+            const res  = await fetch("/statut");
+            const data = await res.json();
+            if (!data.en_cours) {
+                clearInterval(interval);
+                setProgress(100);
+                setStatut(data.ok ? data.message : "❌ Erreur : " + data.message,
+                          data.ok ? "ok" : "erreur");
+            } else {
+                const fill = document.getElementById("progress-fill");
+                const current = parseInt(fill.style.width) || 10;
+                if (current < 90) fill.style.width = (current + 2) + "%";
+            }
+        }, 1000);
+    }
+
+    async function lancer()           { lancerTache("/lancer",           "Traitement complet en cours..."); }
+    async function decouper()         { lancerTache("/decouper",         "Découpage en cours..."); }
+    async function lettresSeulement() { lancerTache("/lettres_seulement","Génération des lettres en cours..."); }
+    async function medSeulement()     { lancerTache("/med_seulement",    "Remplissage des mises en demeure en cours..."); }
+</script>
+</body>
+</html>
